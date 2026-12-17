@@ -542,6 +542,10 @@ enum open_window_animation parse_open_window_animation(const char *src) {
 		return OPEN_WINDOW_ANIMATION_SLIDE_LEFT;
 	} else if (strcmp(src, "slide-right") == 0) {
 		return OPEN_WINDOW_ANIMATION_SLIDE_RIGHT;
+	} else if (strcmp(src, "slide-in") == 0) {
+		return OPEN_WINDOW_ANIMATION_SLIDE_IN;
+	} else if (strcmp(src, "slide-out") == 0) {
+		return OPEN_WINDOW_ANIMATION_SLIDE_OUT;
 	}
 	return OPEN_WINDOW_ANIMATION_INVALID;
 }

@@ -58,9 +58,6 @@ static void usage(const char *argv0, int ret) {
 	    "-c\n"
 	    "  Enabled client-side shadows on windows.\n"
 	    "\n"
-	    "-C\n"
-	    "  Avoid drawing shadows on dock/panel windows.\n"
-	    "\n"
 	    "-z\n"
 	    "  Zero the part of the shadow's mask behind the window.\n"
 	    "\n"
@@ -76,19 +73,19 @@ static void usage(const char *argv0, int ret) {
 	    "\n"
 	    "--animation-for-open-window\n"
 	    "  Which animation to run when opening a window.\n"
-	    "  Must be one of `none`, `fly-in`, `zoom`,\n"
+	    "  Must be one of `none`, `fly-in`, `zoom`, `squeeze`,\n"
 	    "  `slide-down`, `slide-up`, `slide-left`, `slide-right`\n"
 	    "  (default: none).\n"
 	    "\n"
 	    "--animation-for-transient-window\n"
 	    "  Which animation to run when opening a transient window.\n"
-	    "  Must be one of `none`, `fly-in`, `zoom`,\n"
+	    "  Must be one of `none`, `fly-in`, `zoom`, `squeeze`,\n"
 	    "  `slide-down`, `slide-up`, `slide-left`, `slide-right`\n"
 	    "  (default: none).\n"
 	    "\n"
 	    "--animation-for-unmap-window\n"
 	    "  Which animation to run when hiding (e.g. minimize) a window.\n"
-	    "  Must be one of `auto`, `none`, `fly-in`, `zoom`,\n"
+	    "  Must be one of `auto`, `none`, `fly-in`, `zoom`, `squeeze`,\n"
 	    "  `slide-down`, `slide-up`, `slide-left`, `slide-right`\n"
 	    "  `slide-in`, `slide-out`\n"
 	    "  (default: auto).\n"
@@ -98,7 +95,7 @@ static void usage(const char *argv0, int ret) {
 	    "  comming into view.\n"
 	    "  IMPORTANT: window manager must set _NET_CURRENT_DESKTOP\n"
 	    "  before doing the hide/show of windows\n"
-	    "  Must be one of `auto`, `none`, `fly-in`, `zoom`,\n"
+	    "  Must be one of `auto`, `none`, `fly-in`, `zoom`, `squeeze`,\n"
 	    "  `slide-down`, `slide-up`, `slide-left`, `slide-right`\n"
 	    "  `slide-in`, `slide-out`\n"
 	    "  (default: auto).\n"
@@ -108,7 +105,7 @@ static void usage(const char *argv0, int ret) {
 	    "  going out of view.\n"
 	    "  IMPORTANT: window manager must set _NET_CURRENT_DESKTOP\n"
 	    "  before doing the hide/show of windows\n"
-	    "  Must be one of `auto`, `none`, `fly-in`, `zoom`,\n"
+	    "  Must be one of `auto`, `none`, `fly-in`, `zoom`, `squeeze`,\n"
 	    "  `slide-down`, `slide-up`, `slide-left`, `slide-right`\n"
 	    "  `slide-in`, `slide-out`\n"
 	    "  (default: auto).\n"
@@ -140,9 +137,6 @@ static void usage(const char *argv0, int ret) {
 	    "\n"
 	    "-e opacity\n"
 	    "  Opacity of window titlebars and borders. (0.1 - 1.0)\n"
-	    "\n"
-	    "-G\n"
-	    "  Don't draw shadows on DND windows\n"
 	    "\n"
 	    "-b\n"
 	    "  Daemonize process.\n"
@@ -416,7 +410,7 @@ static void usage(const char *argv0, int ret) {
 #undef WARNING_DISABLED
 }
 
-static const char *shortopts = "D:I:O:r:o:m:l:t:i:e:hscnfFCazGb";
+static const char *shortopts = "D:I:O:r:o:m:l:t:i:e:hscnfFazb";
 static const struct option longopts[] = {
     {"help", no_argument, NULL, 'h'},
     {"config", required_argument, NULL, 256},
@@ -519,6 +513,11 @@ static const struct option longopts[] = {
     {"animation-for-open-window", required_argument, NULL, 809},
     {"animation-for-transient-window", required_argument, NULL, 810},
     {"animation-exclude", required_argument, NULL, 811},
+    {"animation-for-unmap-window", required_argument, NULL, 812},
+    {"animation-for-workspace-switch-in", required_argument, NULL, 813},
+    {"animation-for-workspace-switch-out", required_argument, NULL, 814},
+    {"animation-delta", required_argument, NULL, 815},
+    {"animation-force-steps", no_argument, NULL, 816},
     // Must terminate with a NULL entry
     {NULL, 0, NULL, 0},
 };
@@ -967,6 +966,41 @@ bool get_cfg(options_t *opt, int argc, char *const *argv, bool shadow_enable,
 			condlst_add(&opt->animation_blacklist, optarg);
 			break;
 		}
+		case 812: {
+			// --animation-for-unmap-window
+			enum open_window_animation animation = parse_open_window_animation(optarg);
+			if (animation >= OPEN_WINDOW_ANIMATION_INVALID) {
+				log_warn("Invalid unmap-window animation %s, ignoring.", optarg);
+			} else {
+				opt->animation_for_unmap_window = animation;
+			}
+			break;
+		}
+		case 813: {
+			// --animation-for-workspace-switch-in
+			enum open_window_animation animation = parse_open_window_animation(optarg);
+			if (animation >= OPEN_WINDOW_ANIMATION_INVALID) {
+				log_warn("Invalid workspace-switch-in animation %s, ignoring.", optarg);
+			} else {
+				opt->animation_for_workspace_switch_in = animation;
+			}
+			break;
+		}
+		case 814: {
+			// --animation-for-workspace-switch-out
+			enum open_window_animation animation = parse_open_window_animation(optarg);
+			if (animation >= OPEN_WINDOW_ANIMATION_INVALID) {
+				log_warn("Invalid workspace-switch-out animation %s, ignoring.", optarg);
+			} else {
+				opt->animation_for_workspace_switch_out = animation;
+			}
+			break;
+		}
+		case 815:
+			// --animation-delta
+			opt->animation_delta = atof(optarg);
+			break;
+		P_CASEBOOL(816, animation_force_steps);
 		default: usage(argv[0], 1); break;
 #undef P_CASEBOOL
 		}
